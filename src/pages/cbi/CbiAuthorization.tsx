@@ -11,7 +11,6 @@ import {
   Loader2,
   AlertCircle,
   Check,
-  Lock,
 } from "lucide-react";
 import api from "../../api/axios";
 import toast from "react-hot-toast";
@@ -443,13 +442,14 @@ const CbiAuthorization = () => {
                     <span>Client Master</span>
                   </div>
                   <div className="grid grid-cols-2 text-[10px] text-slate-500 font-semibold gap-1 pt-1 border-t border-blue-100">
-                    <span
-                      className="text-slate-400 font-normal flex items-center justify-center gap-0.5 cursor-default select-none"
-                      title="Editing Client Master is restricted to Admin only (Employees have Add & View access only)"
+                    <button
+                      type="button"
+                      onClick={() => handleColumnToggleAll("clientDb", "canEdit", true)}
+                      className="hover:text-blue-600 hover:underline cursor-pointer"
+                      title="Grant Edit to All Filtered"
                     >
-                      <Lock className="size-2.5" />
-                      <span>Admin Only</span>
-                    </span>
+                      + Edit/Update
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleColumnToggleAll("clientDb", "canDelete", true)}
@@ -589,17 +589,23 @@ const CbiAuthorization = () => {
                       {/* 1. Client Master Permissions */}
                       <td className="py-3 px-3 border-l border-slate-100 bg-blue-50/15">
                         <div className="grid grid-cols-2 gap-2 text-center">
-                          {/* Edit / Update: Strictly Admin-Only */}
-                          <div
-                            className="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl border border-slate-200 bg-slate-50/80 text-slate-400 select-none cursor-not-allowed shadow-2xs"
-                            title="Client Master editing is restricted to Administrators only (Employees have Add & View access only)"
+                          {/* Edit / Update Toggle */}
+                          <label
+                            onClick={() => handleToggle(emp.id, "clientDb", "canEdit")}
+                            className={`flex flex-col items-center justify-center py-2 px-1.5 rounded-xl border transition-all cursor-pointer ${
+                              auth.clientDb.canEdit
+                                ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                                : "bg-white text-slate-400 border-slate-200 hover:border-blue-300 hover:text-blue-600"
+                            }`}
+                            title="Toggle Edit/Update authority for Client Master"
                           >
-                            <span className="text-[10px] font-bold tracking-tight text-slate-500">EDIT</span>
-                            <span className="text-[9px] text-slate-400 font-semibold mt-0.5 flex items-center gap-0.5">
-                              <Lock className="size-2.5 text-slate-400" />
-                              <span>Admin</span>
-                            </span>
-                          </div>
+                            <span className="text-[10px] font-bold tracking-tight">EDIT</span>
+                            {auth.clientDb.canEdit ? (
+                              <Check className="size-3.5 mt-0.5 stroke-[2.5]" />
+                            ) : (
+                              <span className="size-3.5 mt-0.5 rounded-full border border-slate-300" />
+                            )}
+                          </label>
 
                           {/* Delete Toggle */}
                           <label
