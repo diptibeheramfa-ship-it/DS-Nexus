@@ -48,7 +48,7 @@ export const useCbiPermissions = (): CbiPermissionsState => {
       if (res.data) {
         setPermissions({
           clientDb: {
-            canEdit: false, // Employees can only add and view in Client Master; editing is restricted to Admin
+            canEdit: Boolean(res.data.clientDb?.canEdit),
             canDelete: Boolean(res.data.clientDb?.canDelete),
           },
           clientOnboarding: {
