@@ -168,8 +168,8 @@ export const INCOME_OPTIONS = [
 
 const CbiClients: React.FC = () => {
   const { isAdmin, clientDb } = useCbiPermissions();
-  // Employees can only add and view in Client Master; editing is strictly Admin-only
-  const canEdit = isAdmin;
+  // Admin has full authority; employees have edit/delete access if granted by Admin in CBI Authorization matrix
+  const canEdit = isAdmin || clientDb.canEdit;
   const canDelete = isAdmin || clientDb.canDelete;
   const navigate = useNavigate();
 
@@ -363,8 +363,8 @@ const CbiClients: React.FC = () => {
 
   // Handle opening edit modal
   const handleOpenEditModal = (client: ClientData) => {
-    if (!isAdmin) {
-      toast.error("Employees are only permitted to add and view client records. Editing is restricted to Administrators.");
+    if (!canEdit) {
+      toast.error("You do not have permission to edit client records. Please contact an administrator.");
       return;
     }
     setSelectedClient(client);
@@ -706,8 +706,8 @@ const CbiClients: React.FC = () => {
       }
 
       if (selectedClient) {
-        if (!isAdmin) {
-          toast.error("Employees are only permitted to add and view client records. Editing is restricted to Administrators.");
+        if (!canEdit) {
+          toast.error("You do not have permission to edit client records. Please contact an administrator.");
           return;
         }
         // Update
