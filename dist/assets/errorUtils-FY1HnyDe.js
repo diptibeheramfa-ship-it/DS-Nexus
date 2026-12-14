@@ -1,1 +1,0 @@
-function e(e,t=`An unexpected error occurred`){if(typeof e==`object`&&e){let t=e;if(typeof t.response?.data?.message==`string`&&t.response.data.message.trim())return t.response.data.message;if(typeof t.response?.data?.error==`string`&&t.response.data.error.trim())return t.response.data.error;if(typeof t.message==`string`&&t.message.trim())return t.message}return t}export{e as t};
