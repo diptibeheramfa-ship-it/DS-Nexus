@@ -84,6 +84,14 @@ export interface StakeholderMember {
   isOnline: boolean;
 }
 
+export const MESSAGE_EDIT_TIME_LIMIT_MS = 30 * 60 * 1000;
+
+export const isWithinEditWindow = (createdAt?: string | null): boolean => {
+  if (!createdAt) return false;
+  const elapsedMs = Date.now() - new Date(createdAt).getTime();
+  return Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs <= MESSAGE_EDIT_TIME_LIMIT_MS;
+};
+
 export const DISCUSSION_TAGS = [
   { id: "general", label: "General", icon: "MessageCircle", color: "bg-slate-100 text-slate-700 border-slate-200" },
   { id: "announcement", label: "Announcement", icon: "Pin", color: "bg-amber-50 text-amber-800 border-amber-200" },
