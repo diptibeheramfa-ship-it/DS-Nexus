@@ -40,6 +40,7 @@ import type {
 import {
   DISCUSSION_TAGS,
   JOB_CATEGORIES,
+  isWithinEditWindow,
 } from "./types";
 import { AudioRecorder } from "./AudioRecorder";
 import { AudioPlayer } from "./AudioPlayer";
@@ -1633,18 +1634,20 @@ export const FloatingChatWidget: React.FC = () => {
                                   </button>
                                 )}
 
-                                {/* Edit: STRICT SENDER ONLY */}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingMessage(m);
-                                    setActiveMenuMsgId(null);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer text-slate-800 font-semibold"
-                                >
-                                  <Edit2 className="size-3 text-indigo-600" />
-                                  <span>Edit Message</span>
-                                </button>
+                                {/* Edit: STRICT SENDER ONLY & 30-MINUTE WINDOW */}
+                                {isMe && !m.isOptimistic && isWithinEditWindow(m.createdAt) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingMessage(m);
+                                      setActiveMenuMsgId(null);
+                                    }}
+                                    className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2 cursor-pointer text-slate-800 font-semibold"
+                                  >
+                                    <Edit2 className="size-3 text-indigo-600" />
+                                    <span>Edit Message</span>
+                                  </button>
+                                )}
 
                                 {/* Delete: Sender or Admin */}
                                 {(isMe || currentUserRole === "ADMIN") && (
