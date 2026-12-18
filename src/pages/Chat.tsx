@@ -45,6 +45,7 @@ import type {
 import {
   DISCUSSION_TAGS,
   JOB_CATEGORIES,
+  isWithinEditWindow,
 } from "../components/chat/types";
 import { AudioRecorder } from "../components/chat/AudioRecorder";
 import { AudioPlayer } from "../components/chat/AudioPlayer";
@@ -1724,8 +1725,8 @@ const Chat: React.FC = () => {
                               </button>
                             )}
 
-                            {/* Edit: STRICT SENDER ONLY */}
-                            {isMe && (
+                            {/* Edit: STRICT SENDER ONLY & 30-MINUTE WINDOW */}
+                            {isMe && !m.isOptimistic && isWithinEditWindow(m.createdAt) && (
                               <button
                                 type="button"
                                 onClick={() => {
