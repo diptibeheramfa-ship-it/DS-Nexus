@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { X, Check, Tag, UserCheck, AlertCircle, Loader2 } from "lucide-react";
 import type { ChatMessageItem, StakeholderMember } from "./types";
-import { DISCUSSION_TAGS } from "./types";
+import { DISCUSSION_TAGS, isWithinEditWindow } from "./types";
 import api from "../../api/axios";
 import toast from "react-hot-toast";
 
@@ -29,15 +29,20 @@ export const EditMessageModal: React.FC<EditMessageModalProps> = ({
 
   // Strict client-side verification as well
   const isSender = String(message.senderId) === String(currentUserId);
+  const canEditWithinWindow = isWithinEditWindow(message.createdAt);
 
-  if (!isSender) {
+  if (!isSender || !canEditWithinWindow) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
         <div className="bg-white rounded-2xl p-6 max-w-sm w-full border border-slate-200 text-center shadow-xl">
           <AlertCircle className="size-10 text-rose-500 mx-auto mb-2" />
-          <h3 className="text-sm font-bold text-slate-900">Editing Not Allowed</h3>
+          <h3 className="text-sm font-bold text-slate-900">
+            {!isSender ? "Editing Not Allowed" : "Edit Window Expired"}
+          </h3>
           <p className="text-xs text-slate-500 mt-1">
-            You can only edit your own messages. Other stakeholders' messages cannot be edited.
+            {!isSender
+              ? "You can only edit your own messages. Other stakeholders' messages cannot be edited."
+              : "Messages can only be edited within 30 minutes of sending."}
           </p>
           <button
             type="button"
@@ -53,6 +58,10 @@ export const EditMessageModal: React.FC<EditMessageModalProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isWithinEditWindow(message.createdAt)) {
+      toast.error("Messages can only be edited within 30 minutes of sending.");
+      return;
+    }
     if (!text.trim() && (!message.attachments || message.attachments.length === 0)) {
       toast.error("Message content cannot be blank");
       return;
