@@ -188,9 +188,9 @@ const DtrHubPage: React.FC = () => {
     <div
       role="tablist"
       aria-label="DTR Registers"
-      className="bg-blue-600 rounded-2xl border border-blue-700/80 shadow-xs overflow-hidden"
+      className="bg-blue-600 rounded-2xl max-md:rounded-[18px] border border-blue-700/80 shadow-xs overflow-hidden"
     >
-      <div className="flex items-stretch overflow-x-auto no-scrollbar divide-x divide-blue-500/40">
+      <div className="flex items-stretch overflow-x-auto no-scrollbar touch-pan-x snap-x snap-mandatory divide-x divide-blue-500/40">
         {DTR_SHEET_ORDER.map((key) => {
           const item = DTR_SHEET_CONFIGS[key];
           const TabIcon = DTR_SECTION_ICONS[key];
@@ -202,10 +202,10 @@ const DtrHubPage: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveSheet(key)}
-              className={`group relative flex-1 min-w-fit inline-flex items-center justify-center gap-2 px-3.5 py-3 text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
+              className={`group relative flex-1 min-w-fit min-h-[44px] snap-start inline-flex items-center justify-center gap-2 px-3.5 py-2.5 md:py-3 text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
                 isActive
                   ? "bg-white text-black font-bold shadow-2xs"
-                  : "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-700"
               }`}
             >
               <TabIcon
@@ -228,25 +228,25 @@ const DtrHubPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-4">
-      {/* Fixed Common Entry Card */}
-      <div className="sticky top-2 z-20 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+    <div className="space-y-3.5 md:space-y-4">
+      {/* Fixed Common Entry Card (sticky only on md+ so mobile never loses scroll viewport) */}
+      <div className="md:sticky md:top-2 z-20 bg-white rounded-2xl max-md:rounded-[18px] border border-slate-200/90 max-md:border-black/[0.08] p-3.5 sm:p-5 shadow-sm space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 max-md:bg-[#007aff] text-white flex items-center justify-center shrink-0 shadow-2xs">
               <FileSpreadsheet className="size-4" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+              <h1 className="text-[15px] sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 Daily Transaction Register
               </h1>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">
                 Search Client Master and select a DTR section to record an entry.
               </p>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs shrink-0 self-start sm:self-auto">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] sm:text-xs shrink-0">
             <span className="text-slate-500 font-medium">{activeConfig.title} Next SN:</span>
             <span className="font-mono font-bold text-slate-900">#{activeNextSn}</span>
           </div>
@@ -260,7 +260,7 @@ const DtrHubPage: React.FC = () => {
               Client Code Search
             </label>
             {selectedClient ? (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/50 text-xs">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 min-h-[44px] md:min-h-[38px] rounded-xl border border-blue-200 bg-blue-50/50 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <CheckCircle2 className="size-4 text-blue-600 shrink-0" />
                   <span className="font-mono font-bold text-blue-800 shrink-0">
@@ -274,9 +274,10 @@ const DtrHubPage: React.FC = () => {
                   type="button"
                   onClick={handleClearClient}
                   title="Change client"
-                  className="p-1 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-white transition-colors cursor-pointer shrink-0"
+                  aria-label="Change client"
+                  className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-600 hover:bg-white transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" />
                 </button>
               </div>
             ) : (
@@ -288,7 +289,7 @@ const DtrHubPage: React.FC = () => {
                   autoComplete="off"
                   spellCheck={false}
                   value={clientQuery}
-                  placeholder="Search Client Code, Client Name, PAN or Mobile..."
+                  placeholder="Search Client Code, Name, PAN or Mobile..."
                   onFocus={() => {
                     setShowSuggestions(true);
                     void searchClients(clientQuery);
@@ -307,7 +308,7 @@ const DtrHubPage: React.FC = () => {
                       setShowSuggestions(false);
                     }
                   }}
-                  className="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full min-h-[44px] md:min-h-[38px] pl-9 pr-10 py-2 rounded-xl border border-slate-200 bg-white text-sm md:text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 />
                 {searchingClients ? (
                   <Loader2 className="size-4 animate-spin text-blue-600 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -320,7 +321,7 @@ const DtrHubPage: React.FC = () => {
                       searchInputRef.current?.focus();
                     }}
                     aria-label="Clear client search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <X className="size-4" />
                   </button>
@@ -329,14 +330,14 @@ const DtrHubPage: React.FC = () => {
             )}
 
             {showSuggestions && !selectedClient && (
-              <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
+              <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white border border-slate-200 rounded-xl shadow-xl max-h-64 overflow-y-auto overscroll-contain divide-y divide-slate-100">
                 {clientSuggestions.length > 0 ? (
                   clientSuggestions.map((client, idx) => (
                     <button
                       key={`${client.clientCode || "client"}-${idx}`}
                       type="button"
                       onClick={() => handleSelectClient(client)}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-blue-50/70 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                      className="w-full min-h-[48px] text-left px-3.5 py-2.5 hover:bg-blue-50/70 active:bg-blue-50 transition-colors cursor-pointer flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -382,7 +383,7 @@ const DtrHubPage: React.FC = () => {
                 id="dtr-section-select"
                 value={dropdownValue}
                 onChange={(e) => handleDropdownSelect(e.target.value)}
-                className="w-full appearance-none pl-3.5 pr-9 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
+                className="w-full min-h-[44px] md:min-h-[38px] appearance-none pl-3.5 pr-9 py-2 rounded-xl border border-slate-200 bg-white text-sm md:text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
               >
                 <option value="">Select DTR section to add entry...</option>
                 {DTR_SHEET_ORDER.map((key) => {
@@ -403,7 +404,7 @@ const DtrHubPage: React.FC = () => {
 
         {/* Auto-Fetched Common Client Summary Strip */}
         {selectedClient && (
-          <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+          <div className="pt-2.5 border-t border-slate-100 max-md:p-2.5 max-md:rounded-xl max-md:bg-slate-50/70 max-md:border max-md:border-slate-100 flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-1.5 text-xs text-slate-600">
             <div className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
               <User className="size-3.5 text-blue-600" />
               <span>{selectedClient.clientName}</span>
