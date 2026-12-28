@@ -333,10 +333,10 @@ export const DtrEntryModal: React.FC<DtrEntryModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/55 animate-in fade-in duration-150">
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full sm:max-w-4xl max-h-[92vh] sm:rounded-2xl rounded-t-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+        className="bg-white w-full sm:max-w-4xl max-h-[92dvh] sm:rounded-2xl rounded-t-[20px] border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2.5 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span
@@ -349,15 +349,15 @@ export const DtrEntryModal: React.FC<DtrEntryModalProps> = ({
             </div>
             <p className="text-[11px] text-slate-500 mt-0.5 truncate">{config.subtitle}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-[11px] font-mono font-bold text-amber-800">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-[10px] sm:text-[11px] font-mono font-bold text-amber-800 whitespace-nowrap">
               SN #{isEditing ? String(form[config.snField] || "—") : nextSn || 1}
             </span>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
             >
               <X className="size-4" />
             </button>
@@ -404,7 +404,7 @@ export const DtrEntryModal: React.FC<DtrEntryModalProps> = ({
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {config.columns.map((col) => {
               const value = form[col.key] ?? "";
@@ -623,19 +623,19 @@ export const DtrEntryModal: React.FC<DtrEntryModalProps> = ({
             })}
           </div>
 
-          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 sticky bottom-0 bg-white">
+          <div className="pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-0 border-t border-slate-200 flex items-center justify-end gap-2 sticky bottom-0 bg-white">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+              className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 max-md:bg-[#007aff] hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="size-3.5 animate-spin" />
