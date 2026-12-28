@@ -256,7 +256,11 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
       const clamped = Math.max(1, Math.min(totalPages, targetPage));
       setPage(clamped);
       tableContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
-      mobileListRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      if (window.innerWidth < 768) {
+        mobileListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        mobileListRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      }
     },
     [totalPages]
   );
@@ -335,31 +339,100 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
   };
 
   return (
-    <div className="space-y-3.5 pb-20 md:pb-6">
+    <div className="space-y-3.5 pb-6">
       {sectionBar}
       {/* Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-11 h-11 rounded-2xl text-white flex items-center justify-center shadow-sm shrink-0"
-              style={{ backgroundColor: config.accentHex }}
-            >
-              <FileSpreadsheet className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                  {config.subtitle}
-                </h1>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                  {totalRecords} rows
-                </span>
+      <div className="bg-white rounded-2xl max-md:rounded-[18px] border border-slate-200/90 max-md:border-black/[0.08] p-3.5 sm:p-5 shadow-2xs space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl text-white flex items-center justify-center shadow-sm shrink-0"
+                style={{ backgroundColor: config.accentHex }}
+              >
+                <FileSpreadsheet className="size-5" />
               </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-[15px] sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+                    {config.subtitle}
+                  </h1>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                    {totalRecords} rows
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile Primary Action in Top Header (matches Client Master PWA header) */}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingRecord(null);
+                setModalOpen(true);
+              }}
+              className="inline-flex md:hidden items-center gap-1 px-3 py-2 min-h-[38px] rounded-xl bg-[#007aff] active:bg-[#0066d6] text-white text-xs font-semibold shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Plus className="size-3.5 shrink-0" />
+              <span>Add Entry</span>
+            </button>
+          </div>
+
+          {/* Mobile Volume + 4-Button Utility Bar */}
+          <div className="flex md:hidden flex-col gap-2">
+            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
+                {config.amountLabel}
+              </span>
+              <span className="text-sm font-bold text-slate-900 font-mono">
+                ₹{totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => void fetchRecords(true)}
+                title="Refresh"
+                className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border border-slate-200 bg-white active:bg-slate-50 text-[10px] font-semibold text-slate-600 cursor-pointer"
+              >
+                <RefreshCw className={`size-3.5 ${loading ? "animate-spin text-blue-600" : ""}`} />
+                <span>Refresh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadDtrTemplate(config);
+                  toast.success(`Downloaded ${config.title} template`);
+                }}
+                title="Download Excel upload template"
+                className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border border-slate-200 bg-white active:bg-slate-50 text-[10px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <FileDown className="size-3.5 text-emerald-600" />
+                <span>Template</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkModalOpen(true)}
+                title="Bulk upload rows from Excel"
+                className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border border-slate-200 bg-white active:bg-slate-50 text-[10px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <Upload className="size-3.5 text-indigo-600" />
+                <span>Upload</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                title="Export visible records to Excel"
+                className="min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border border-slate-200 bg-white active:bg-slate-50 text-[10px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <Download className="size-3.5 text-slate-600" />
+                <span>Export</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap sm:shrink-0">
+          {/* Desktop Action Toolbar */}
+          <div className="hidden md:flex items-center gap-2 flex-wrap shrink-0">
             <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 whitespace-nowrap">
               <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
                 {config.amountLabel}:
@@ -386,7 +459,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               <FileDown className="size-3.5 text-emerald-600" />
-              <span className="hidden sm:inline">Template</span>
+              <span>Template</span>
             </button>
             <button
               type="button"
@@ -395,7 +468,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               <Upload className="size-3.5 text-indigo-600" />
-              <span className="hidden sm:inline">Bulk Upload</span>
+              <span>Bulk Upload</span>
             </button>
             <button
               type="button"
@@ -404,7 +477,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               <Download className="size-3.5" />
-              <span className="hidden sm:inline">Export</span>
+              <span>Export</span>
             </button>
             <button
               type="button"
@@ -421,10 +494,10 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
         </div>
       </div>
 
-      {/* Data Table Card (Header toolbar + table matches CBI standard format) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs flex flex-col h-[65vh] md:h-[calc(100vh-260px)] min-h-[420px]">
+      {/* Data Table Card (Natural document flow on mobile to avoid double scroll; fixed viewport height on desktop) */}
+      <div className="bg-white rounded-2xl max-md:rounded-[18px] border border-slate-200/90 max-md:border-black/[0.08] overflow-hidden shadow-xs flex flex-col md:h-[calc(100vh-260px)] md:min-h-[420px]">
         {/* Integrated Search & Filter Bar inside Table Header */}
-        <div className="shrink-0 p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/40 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="shrink-0 p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/40 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
           <div className="relative flex-1 min-w-0 sm:min-w-[260px] max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
             <input
@@ -435,7 +508,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                 setPage(1);
               }}
               placeholder={`Search ${config.title} by Client Name, Code, SN, Product...`}
-              className="w-full pl-10 pr-9 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
+              className="w-full min-h-[44px] md:min-h-[38px] pl-10 pr-10 py-2 rounded-xl bg-white border border-slate-200 text-sm md:text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -445,17 +518,17 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                   setPage(1);
                 }}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
               </button>
             )}
           </div>
 
           {config.filterOptions && config.filterOptions.length > 0 && (
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <div className="w-full sm:w-auto min-h-[44px] md:min-h-[36px] flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
                   {config.filterField === "product"
                     ? "Product:"
                     : config.filterField === "type" || config.filterField === "fundType"
@@ -469,7 +542,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                     setStatusFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+                  className="flex-1 sm:flex-none bg-transparent text-sm md:text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer text-right sm:text-left"
                 >
                   <option value="ALL">{config.filterLabel || "All"}</option>
                   {config.filterOptions.map((opt) => (
@@ -661,7 +734,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
         </div>
 
         {/* MOBILE VIEW: Card-Based Responsive Stream (Visible on Mobile < md) */}
-        <div ref={mobileListRef} className="block md:hidden flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
+        <div ref={mobileListRef} className="block md:hidden divide-y divide-black/[0.06]">
           {loading && records.length === 0 ? (
             <div className="py-14 text-center text-slate-400">
               <Loader2 className="size-6 animate-spin mx-auto text-indigo-600 mb-2" />
@@ -707,7 +780,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                     setEditingRecord(rec);
                     setModalOpen(true);
                   }}
-                  className="p-4 hover:bg-slate-50 transition-colors cursor-pointer space-y-3"
+                  className="p-3.5 sm:p-4 active:bg-slate-50 transition-colors cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -765,7 +838,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                   )}
 
                   <div
-                    className="pt-1 flex items-center justify-end gap-1.5 border-t border-slate-100/80"
+                    className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100/80"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -774,18 +847,20 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                         setEditingRecord(rec);
                         setModalOpen(true);
                       }}
-                      className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 active:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                       title="Edit Entry"
                     >
                       <Edit2 className="size-3.5" />
+                      <span>Edit</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDelete(rec)}
-                      className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 active:bg-rose-100 text-xs font-semibold text-rose-600 transition-colors cursor-pointer"
                       title="Delete Entry"
                     >
                       <Trash2 className="size-3.5" />
+                      <span>Delete</span>
                     </button>
                   </div>
                 </div>
@@ -808,7 +883,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
             of <span className="font-bold text-slate-900">{totalRecords}</span> entries
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between w-full sm:w-auto gap-3">
             <div className="flex items-center gap-1.5">
               <span className="text-slate-500 whitespace-nowrap">Rows per page:</span>
               <select
@@ -818,9 +893,9 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                   setPageSize(Number(e.target.value));
                   setPage(1);
                   tableContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-                  mobileListRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                  mobileListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none cursor-pointer"
+                className="min-h-[38px] md:min-h-[30px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none cursor-pointer"
               >
                 <option value={10}>10</option>
                 <option value={25}>25</option>
@@ -829,13 +904,13 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
               </select>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 aria-label="Previous page"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 active:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="size-4" />
               </button>
@@ -847,7 +922,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                 aria-label="Next page"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                className="min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 active:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronRight className="size-4" />
               </button>
