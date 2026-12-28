@@ -1,1 +1,0 @@
-var e=(e=0)=>new Intl.NumberFormat(`en-IN`,{style:`currency`,currency:`INR`,maximumFractionDigits:0}).format(e),t=(e=0)=>e>=1e7?`₹${(e/1e7).toFixed(2)} Cr`:e>=1e5?`₹${(e/1e5).toFixed(2)} L`:e>=1e3?`₹${(e/1e3).toFixed(1)}k`:`₹${e}`;export{e as n,t};
