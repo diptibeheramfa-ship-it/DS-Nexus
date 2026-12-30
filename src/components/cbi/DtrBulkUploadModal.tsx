@@ -101,12 +101,13 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
 
       if (allSkipped.length > 0) {
         setWarnings(allSkipped);
-        toast.success(`Imported ${totalImported} ${config.title} row(s); skipped ${allSkipped.length} invalid row(s).`);
+        toast.success(`Imported ${totalImported} ${config.title} row(s); skipped ${allSkipped.length} empty row(s).`);
+        onImported();
       } else {
         toast.success(`Successfully imported ${totalImported} ${config.title} row(s).`);
+        onImported();
+        onClose();
       }
-      onImported();
-      onClose();
     } catch (err) {
       const apiErr = err as { response?: { data?: { skipped?: Array<{ row: number; reason: string }> } } };
       const skipped = apiErr?.response?.data?.skipped;
