@@ -440,7 +440,7 @@ const DtrHubPage: React.FC = () => {
 
       {/* Dynamic Separate List Screen for Selected Register */}
       <DtrSheetContent
-        key={activeSheet}
+        key={`${activeSheet}-${refreshTrigger}`}
         config={activeConfig}
         refreshTrigger={refreshTrigger}
         prefilledClient={selectedClient}
