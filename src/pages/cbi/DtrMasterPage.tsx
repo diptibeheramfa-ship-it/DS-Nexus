@@ -10,8 +10,6 @@ import {
   RefreshCw,
   Edit2,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   X,
 } from "lucide-react";
@@ -26,6 +24,7 @@ import {
 } from "../../config/dtrSheets";
 import { DtrEntryModal, type DtrClientContext, type DtrRecord } from "../../components/cbi/DtrEntryModal";
 import { DtrBulkUploadModal } from "../../components/cbi/DtrBulkUploadModal";
+import { CbiPaginationFooter } from "../../components/cbi/CbiPaginationFooter";
 import { downloadDtrTemplate } from "../../utils/dtrExcelUtils";
 import { getApiErrorMessage } from "../../utils/errorUtils";
 
@@ -155,7 +154,6 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
   const fetchAbortRef = useRef<AbortController | null>(null);
 
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
-  const mobileListRef = useRef<HTMLDivElement | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<DtrRecord | null>(null);
@@ -257,9 +255,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
       setPage(clamped);
       tableContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
       if (window.innerWidth < 768) {
-        mobileListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        mobileListRef.current?.scrollTo({ top: 0, behavior: "auto" });
+        tableContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     },
     [totalPages]
@@ -355,7 +351,10 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-[15px] sm:text-xl font-bold text-slate-900 tracking-tight truncate">
-                    {config.subtitle}
+                    <span className="md:hidden">
+                      {config.title === "MF" ? "Mutual Fund" : config.title}
+                    </span>
+                    <span className="hidden md:inline">{config.subtitle}</span>
                   </h1>
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
                     {totalRecords} rows
@@ -371,10 +370,11 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                 setEditingRecord(null);
                 setModalOpen(true);
               }}
+              aria-label={`Add ${config.title} entry`}
               className="inline-flex md:hidden items-center gap-1 px-3 py-2 min-h-[38px] rounded-xl bg-[#007aff] active:bg-[#0066d6] text-white text-xs font-semibold shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="size-3.5 shrink-0" />
-              <span>Add Entry</span>
+              <span>Add</span>
             </button>
           </div>
 
@@ -497,9 +497,9 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
       {/* Data Table Card (Natural document flow on mobile to avoid double scroll; fixed viewport height on desktop) */}
       <div className="bg-white rounded-2xl max-md:rounded-[18px] border border-slate-200/90 max-md:border-black/[0.08] overflow-hidden shadow-xs flex flex-col md:h-[calc(100vh-260px)] md:min-h-[420px]">
         {/* Integrated Search & Filter Bar inside Table Header */}
-        <div className="shrink-0 p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/40 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
-          <div className="relative flex-1 min-w-0 sm:min-w-[260px] max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
+        <div className="shrink-0 p-3 sm:p-4 border-b border-slate-100 bg-slate-50/40 flex flex-row items-center justify-between gap-2 sm:gap-3">
+          <div className="relative flex-1 min-w-0 sm:max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -507,8 +507,9 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder={`Search ${config.title} by Client Name, Code, SN, Product...`}
-              className="w-full min-h-[44px] md:min-h-[38px] pl-10 pr-10 py-2 rounded-xl bg-white border border-slate-200 text-sm md:text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
+              placeholder={`Search ${config.title}...`}
+              style={{ minHeight: "40px", height: "40px", backgroundColor: "#ffffff" }}
+              className="w-full md:min-h-[38px] md:h-[38px] pl-9 pr-8 py-1.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -518,17 +519,17 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                   setPage(1);
                 }}
                 aria-label="Clear search"
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <X className="size-4" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
 
           {config.filterOptions && config.filterOptions.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="w-full sm:w-auto min-h-[44px] md:min-h-[36px] flex items-center justify-between sm:justify-start gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
+            <div className="flex items-center shrink-0 max-w-[46%] sm:max-w-none">
+              <div className="h-[40px] md:h-[38px] w-full flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 sm:px-3 shadow-2xs">
+                <span className="hidden sm:inline text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">
                   {config.filterField === "product"
                     ? "Product:"
                     : config.filterField === "type" || config.filterField === "fundType"
@@ -542,7 +543,16 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                     setStatusFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 sm:flex-none bg-transparent text-sm md:text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer text-right sm:text-left"
+                  style={{
+                    minHeight: "36px",
+                    height: "36px",
+                    backgroundColor: "transparent",
+                    border: "none",
+                    borderRadius: 0,
+                    boxShadow: "none",
+                    fontSize: "12px",
+                  }}
+                  className="compact-select w-full sm:w-auto max-w-[130px] sm:max-w-none bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer truncate"
                 >
                   <option value="ALL">{config.filterLabel || "All"}</option>
                   {config.filterOptions.map((opt) => (
@@ -556,8 +566,8 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
           )}
         </div>
 
-        {/* DESKTOP VIEW: Clean Sticky Slate Header & Internal Scroll */}
-        <div ref={tableContainerRef} className="hidden md:block flex-1 min-h-0 overflow-auto">
+        {/* UNIFIED TABLE VIEW (Responsive horizontal swipe on mobile, sticky vertical/horizontal scroll on desktop) */}
+        <div ref={tableContainerRef} className="flex-1 min-h-0 overflow-x-auto md:overflow-auto touch-pan-x">
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-slate-50/95 shadow-[0_1px_0_0_rgb(226,232,240)]">
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
@@ -704,7 +714,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                       onClick={(e) => e.stopPropagation()}
                       className="py-2.5 px-2 text-center align-middle whitespace-nowrap sticky right-0 bg-white group-hover:bg-slate-50 shadow-[-1px_0_0_0_rgb(241,245,249)]"
                     >
-                      <div className="flex items-center justify-center gap-1">
+                      <div className="flex items-center justify-center gap-0.5 md:gap-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -712,7 +722,8 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                             setModalOpen(true);
                           }}
                           title="Edit Entry"
-                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                          aria-label="Edit Entry"
+                          className="p-2 md:p-1.5 rounded-lg hover:bg-slate-100 active:bg-slate-100 text-slate-500 md:text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                         >
                           <Edit2 className="size-3.5" />
                         </button>
@@ -720,7 +731,8 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
                           type="button"
                           onClick={() => void handleDelete(rec)}
                           title="Delete Entry"
-                          className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                          aria-label="Delete Entry"
+                          className="p-2 md:p-1.5 rounded-lg hover:bg-rose-50 active:bg-rose-50 text-rose-500 md:text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -733,202 +745,23 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
           </table>
         </div>
 
-        {/* MOBILE VIEW: Card-Based Responsive Stream (Visible on Mobile < md) */}
-        <div ref={mobileListRef} className="block md:hidden divide-y divide-black/[0.06]">
-          {loading && records.length === 0 ? (
-            <div className="py-14 text-center text-slate-400">
-              <Loader2 className="size-6 animate-spin mx-auto text-indigo-600 mb-2" />
-              <span>Loading {config.title} records...</span>
-            </div>
-          ) : records.length === 0 ? (
-            <div className="py-14 text-center text-slate-400 p-4">
-              <p className="text-sm font-semibold text-slate-600">No {config.title} records found</p>
-              <p className="text-xs text-slate-400 mt-1">
-                Try adjusting your search criteria or tap &quot;Add Entry&quot;.
-              </p>
-            </div>
-          ) : (
-            records.map((rec) => {
-              const snVal = rec[config.snField];
-              const codeVal = rec.clientCode ? String(rec.clientCode) : "";
-              const nameCol = config.columns.find((c) => c.key === "clientName" || c.key === "name");
-              const clientNameVal = nameCol
-                ? formatCellValue(nameCol, rec[nameCol.key], config.key)
-                : "Entry";
-              const amountCol = config.columns.find((c) => c.key === config.amountField);
-              const amountVal = amountCol
-                ? formatCellValue(amountCol, rec[amountCol.key], config.key)
-                : "";
-              const statusCol = config.columns.find((c) => c.type === "status");
-              const statusRaw = statusCol && rec[statusCol.key] ? String(rec[statusCol.key]) : "";
-              const detailCols = tableColumns
-                .filter(
-                  (c) =>
-                    c.type !== "auto-sn" &&
-                    c.type !== "client-code" &&
-                    c.type !== "status" &&
-                    c.key !== "clientName" &&
-                    c.key !== "name" &&
-                    c.key !== config.amountField
-                )
-                .slice(0, 4);
-
-              return (
-                <div
-                  key={String(rec._id || snVal)}
-                  onClick={() => {
-                    setEditingRecord(rec);
-                    setModalOpen(true);
-                  }}
-                  className="p-3.5 sm:p-4 active:bg-slate-50 transition-colors cursor-pointer space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-xs font-bold text-slate-400">
-                        #{String(snVal ?? "—")}
-                      </span>
-                      {codeVal && (
-                        <span className="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
-                          {codeVal}
-                        </span>
-                      )}
-                    </div>
-                    {statusRaw && (
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${getStatusBadgeClasses(
-                          statusRaw
-                        )}`}
-                      >
-                        {statusRaw}
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 leading-tight">{clientNameVal}</h3>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 flex-wrap">
-                      {rec.rm ? (
-                        <span>
-                          RM: <strong className="text-slate-700">{String(rec.rm)}</strong>
-                        </span>
-                      ) : null}
-                      {rec.rm && amountVal ? <span>•</span> : null}
-                      {amountCol && amountVal ? (
-                        <span>
-                          {amountCol.label}:{" "}
-                          <strong className="font-mono text-indigo-600">{amountVal}</strong>
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {detailCols.length > 0 && (
-                    <div className="grid grid-cols-2 gap-2 text-[11px] p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                      {detailCols.map((col) => (
-                        <div key={col.key} className="min-w-0">
-                          <span className="text-slate-400 block text-[10px] font-medium truncate">
-                            {col.label}
-                          </span>
-                          <span className="font-semibold text-slate-700 block truncate">
-                            {formatCellValue(col, rec[col.key], config.key)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div
-                    className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100/80"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingRecord(rec);
-                        setModalOpen(true);
-                      }}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 active:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
-                      title="Edit Entry"
-                    >
-                      <Edit2 className="size-3.5" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(rec)}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 active:bg-rose-100 text-xs font-semibold text-rose-600 transition-colors cursor-pointer"
-                      title="Delete Entry"
-                    >
-                      <Trash2 className="size-3.5" />
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
         {/* Pagination Footer */}
-        <div className="shrink-0 p-3 sm:px-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600">
-          <div>
-            Showing{" "}
-            <span className="font-bold text-slate-900">
-              {totalRecords === 0 ? 0 : (page - 1) * pageSize + 1}
-            </span>{" "}
-            to{" "}
-            <span className="font-bold text-slate-900">
-              {Math.min(page * pageSize, totalRecords)}
-            </span>{" "}
-            of <span className="font-bold text-slate-900">{totalRecords}</span> entries
-          </div>
-
-          <div className="flex items-center justify-between w-full sm:w-auto gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 whitespace-nowrap">Rows per page:</span>
-              <select
-                aria-label="Rows per page"
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                  tableContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-                  mobileListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-                className="min-h-[38px] md:min-h-[30px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none cursor-pointer"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={page <= 1}
-                onClick={() => goToPage(page - 1)}
-                className="min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 active:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <span className="px-2 font-bold text-slate-800 whitespace-nowrap">
-                {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={page >= totalPages}
-                onClick={() => goToPage(page + 1)}
-                className="min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 active:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <CbiPaginationFooter
+          page={page}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={totalRecords}
+          pageSizeOptions={[10, 25, 50, 100]}
+          onPageChange={goToPage}
+          onPageSizeChange={(nextSize: number) => {
+            setPageSize(nextSize);
+            setPage(1);
+            tableContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+            if (window.innerWidth < 768) {
+              tableContainerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        />
       </div>
 
       {modalOpen && (
