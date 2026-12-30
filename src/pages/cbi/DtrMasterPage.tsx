@@ -772,6 +772,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
           nextSn={nextSn}
           prefilledClient={editingRecord ? null : prefilledClient}
           onSaved={() => {
+            if (!editingRecord) setPage(1);
             void fetchRecords(true);
             onDataMutated?.();
           }}
@@ -787,6 +788,7 @@ export const DtrSheetContent: React.FC<DtrSheetContentProps> = ({
           key={`bulk-${config.key}`}
           config={config}
           onImported={() => {
+            setPage(1);
             void fetchRecords(true);
             onDataMutated?.();
           }}
