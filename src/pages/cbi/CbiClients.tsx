@@ -1989,7 +1989,7 @@ const CbiClients: React.FC = () => {
           totalItems={filteredClients.length}
           pageSizeOptions={[10, 25, 50, 100]}
           onPageChange={setCurrentPage}
-          onPageSizeChange={(nextSize) => {
+          onPageSizeChange={(nextSize: number) => {
             setPageSize(nextSize);
             setCurrentPage(1);
           }}
