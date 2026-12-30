@@ -22,8 +22,6 @@ import {
   AlertOctagon,
   Eye,
   Users,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import api from "../../api/axios";
@@ -31,6 +29,7 @@ import toast from "react-hot-toast";
 import { useCbiPermissions } from "../../hooks/useCbiPermissions";
 import { trackCbiEvent } from "../../utils/cbiActivityTracker";
 import { getApiErrorMessage } from "../../utils/errorUtils";
+import { CbiPaginationFooter } from "../../components/cbi/CbiPaginationFooter";
 
 export interface ClientData {
   _id: string;
@@ -263,7 +262,7 @@ const CbiClients: React.FC = () => {
     try {
       setLoading(true);
       const res = await api.get("/cbi/clients", {
-        params: { all: "true", sortBy: "sn", order: "asc" },
+        params: { all: "true", sortBy: "createdAt", order: "desc" },
       });
       if (res.data?.success && Array.isArray(res.data.data)) {
         setClients(res.data.data);
@@ -761,6 +760,7 @@ const CbiClients: React.FC = () => {
         if (res.data?.success) {
           toast.success("Client successfully registered in Client Master");
           setIsFormModalOpen(false);
+          setCurrentPage(1);
           await fetchClients();
         }
       }
@@ -1322,6 +1322,7 @@ const CbiClients: React.FC = () => {
         setBulkUploadFile(null);
         setParsedBulkClients([]);
         setBulkParseWarnings([]);
+        setCurrentPage(1);
         await fetchClients();
       }
     } catch (err: unknown) {
@@ -1981,60 +1982,18 @@ const CbiClients: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        <div className="shrink-0 p-3 sm:px-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600">
-          <div>
-            Showing{" "}
-            <span className="font-bold text-slate-900">
-              {filteredClients.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}
-            </span>{" "}
-            to{" "}
-            <span className="font-bold text-slate-900">
-              {Math.min(safeCurrentPage * pageSize, filteredClients.length)}
-            </span>{" "}
-            of <span className="font-bold text-slate-900">{filteredClients.length}</span> entries
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 whitespace-nowrap">Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none cursor-pointer"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, Math.min(p, totalPages) - 1))}
-                disabled={safeCurrentPage <= 1}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <span className="px-2 font-bold text-slate-800 whitespace-nowrap">
-                {safeCurrentPage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, Math.min(p, totalPages) + 1))}
-                disabled={safeCurrentPage >= totalPages}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <CbiPaginationFooter
+          page={safeCurrentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={filteredClients.length}
+          pageSizeOptions={[10, 25, 50, 100]}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(nextSize) => {
+            setPageSize(nextSize);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       {/* ======================================================== */}
