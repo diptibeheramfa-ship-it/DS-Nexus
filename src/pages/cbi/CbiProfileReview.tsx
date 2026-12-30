@@ -12,8 +12,6 @@ import {
   X,
   Send,
   UserCheck,
-  ChevronLeft,
-  ChevronRight,
   Check,
   User,
   CalendarDays,
@@ -32,6 +30,7 @@ import logo from "../../assets/favicon.png";
 import { generatePortfolioReviewPdf } from "../../utils/portfolioReviewPdfGenerator";
 import { useCbiPermissions } from "../../hooks/useCbiPermissions";
 import { getApiErrorMessage } from "../../utils/errorUtils";
+import { CbiPaginationFooter } from "../../components/cbi/CbiPaginationFooter";
 
 export interface TimelineItem {
   _id?: string;
@@ -1288,57 +1287,18 @@ const CbiProfileReview: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div>
-            Showing{" "}
-            <span className="font-semibold text-slate-700">
-              {filteredReviews.length === 0 ? 0 : (page - 1) * rowsPerPage + 1}
-            </span>{" "}
-            to{" "}
-            <span className="font-semibold text-slate-700">
-              {Math.min(page * rowsPerPage, filteredReviews.length)}
-            </span>{" "}
-            of <span className="font-semibold text-slate-700">{filteredReviews.length}</span> entries
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="whitespace-nowrap text-xs text-slate-500 font-medium">Rows per page:</span>
-              <select
-                value={rowsPerPage}
-                onChange={(e) => {
-                  setRowsPerPage(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </div>
-
-            <div className="inline-flex items-center gap-1">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="size-3.5" />
-              </button>
-              <span className="px-3 py-1 font-semibold text-slate-700">
-                {page} / {totalPages}
-              </span>
-              <button
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronRight className="size-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <CbiPaginationFooter
+          page={page}
+          totalPages={totalPages}
+          pageSize={rowsPerPage}
+          totalItems={filteredReviews.length}
+          pageSizeOptions={[10, 25, 50]}
+          onPageChange={setPage}
+          onPageSizeChange={(nextSize: number) => {
+            setRowsPerPage(nextSize);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* Slide-Over Drawer: Review Details & Activity Timeline */}
