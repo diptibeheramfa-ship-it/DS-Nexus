@@ -24,9 +24,16 @@ const MONTHS_INDEX: Record<string, string> = {
 const normalizeHeaderKey = (raw: string): string =>
   raw.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** Converts spreadsheet date cells (Excel serial, DD-MMM-YY, DD/MM/YYYY, YYYY-MM-DD) to YYYY-MM-DD. */
+/** Converts spreadsheet date cells (Date object, Excel serial, DD-MMM-YY, DD/MM/YYYY, YYYY-MM-DD) to YYYY-MM-DD. */
 export function parseDtrExcelDate(raw: unknown): string {
   if (raw === undefined || raw === null || raw === "") return "";
+
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    const yyyy = raw.getFullYear();
+    const mm = String(raw.getMonth() + 1).padStart(2, "0");
+    const dd = String(raw.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
 
   if (typeof raw === "number" && Number.isFinite(raw) && raw > 1000) {
     const parsed = XLSX.SSF.parse_date_code(raw);
@@ -126,11 +133,29 @@ const buildColumnLookupMap = (columns: DtrColumnDef[]): Map<string, DtrColumnDef
     map.set(normalizeHeaderKey(col.label), col);
     map.set(normalizeHeaderKey(col.key), col);
   }
-  // Support corrected spelling alias alongside historical sheet header
+  // Support common column aliases across uploaded Excel sheets so no column data is missed
   const txDateCol = columns.find((c) => c.key === "transactionDate");
   if (txDateCol) {
     map.set("transactiondate", txDateCol);
     map.set("transationdate", txDateCol);
+    map.set("date", txDateCol);
+  }
+  const clientCodeCol = columns.find((c) => c.key === "clientCode");
+  if (clientCodeCol) {
+    map.set("ccode", clientCodeCol);
+    map.set("ucc", clientCodeCol);
+    if (!map.has("code")) map.set("code", clientCodeCol);
+  }
+  const clientNameCol = columns.find((c) => c.key === "clientName" || c.key === "name");
+  if (clientNameCol) {
+    map.set("clientname", clientNameCol);
+    map.set("investorname", clientNameCol);
+    map.set("applicantname", clientNameCol);
+    if (!map.has("name")) map.set("name", clientNameCol);
+  }
+  const amtCol = columns.find((c) => c.key === "amount");
+  if (amtCol && !map.has("amt")) {
+    map.set("amt", amtCol);
   }
   return map;
 };
@@ -142,20 +167,25 @@ export async function parseDtrExcelFile(
 ): Promise<{ rows: DtrRecord[]; warnings: string[] }> {
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: "array" });
-  const firstSheetName = workbook.SheetNames[0];
-  if (!firstSheetName) {
+  const targetTitle = normalizeHeaderKey(config.title);
+  const targetKey = normalizeHeaderKey(config.key);
+  const matchedSheetName =
+    workbook.SheetNames.find((name) => {
+      const n = normalizeHeaderKey(name);
+      return n === targetTitle || n === targetKey;
+    }) || workbook.SheetNames[0];
+  if (!matchedSheetName) {
     return { rows: [], warnings: ["The uploaded workbook has no sheets."] };
   }
 
-  const sheet = workbook.Sheets[firstSheetName];
+  const sheet = workbook.Sheets[matchedSheetName];
   const rawObjects = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
   const colMap = buildColumnLookupMap(config.columns);
 
   const parsedRows: DtrRecord[] = [];
   const warnings: string[] = [];
 
-  rawObjects.forEach((rawRow, idx) => {
-    const rowNum = idx + 2; // 1-based Excel row accounting for header
+  rawObjects.forEach((rawRow) => {
     const mapped: DtrRecord = {};
     let hasAnyValue = false;
 
@@ -196,21 +226,6 @@ export async function parseDtrExcelFile(
       ) {
         mapped[col.key] = col.defaultValue;
       }
-    }
-
-    // Check required fields (skip clientName requirement if clientCode will auto-fetch from Client Master)
-    const missingRequired = config.columns.filter((col) => {
-      if (!col.required) return false;
-      if (col.autoFetchFromClient === "name" && mapped.clientCode) return false;
-      const v = mapped[col.key];
-      return v === undefined || v === null || String(v).trim() === "";
-    });
-
-    if (missingRequired.length > 0) {
-      warnings.push(
-        `Row ${rowNum}: Skipped because ${missingRequired.map((c) => c.label).join(", ")} is missing.`
-      );
-      return;
     }
 
     parsedRows.push(mapped);
