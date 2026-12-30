@@ -33,6 +33,7 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [uploadProgress, setUploadProgress] = useState<{ batch: number; totalBatches: number } | null>(null);
 
   const previewCols = config.columns.filter((c) => c.type !== "auto-sn").slice(0, 5);
@@ -65,7 +66,12 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
 
     const BATCH_SIZE = 2000;
     const totalBatches = Math.ceil(parsedRows.length / BATCH_SIZE);
+    const importSessionId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let totalImported = 0;
+    let totalDuplicateSkipped = 0;
     let currentBatchIdx = 0;
     const allSkipped: string[] = [];
 
@@ -80,17 +86,19 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
         const { data } = await api.post<{
           success: boolean;
           count?: number;
+          duplicateSkippedCount?: number;
           skippedCount?: number;
           skipped?: Array<{ row: number; reason: string }>;
           message?: string;
         }>(
           `/cbi/dtr/${config.key}/bulk`,
-          { rows: batchRows },
+          { rows: batchRows, skipDuplicates, importSessionId },
           { timeout: 120000 }
         );
 
         if (data?.success) {
           totalImported += Number(data.count || 0);
+          totalDuplicateSkipped += Number(data.duplicateSkippedCount || 0);
           if (Array.isArray(data.skipped) && data.skipped.length > 0) {
             data.skipped.forEach((s) => {
               allSkipped.push(`Row ${start + s.row}: ${s.reason}`);
@@ -104,7 +112,11 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
         toast.success(`Imported ${totalImported} ${config.title} row(s); skipped ${allSkipped.length} empty row(s).`);
         onImported();
       } else {
-        toast.success(`Successfully imported ${totalImported} ${config.title} row(s).`);
+        toast.success(
+          totalDuplicateSkipped > 0
+            ? `Imported ${totalImported} new ${config.title} row(s) (${totalDuplicateSkipped} already present skipped).`
+            : `Successfully imported ${totalImported} ${config.title} row(s).`
+        );
         onImported();
         onClose();
       }
@@ -245,7 +257,22 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
 
           {/* Parsed Preview */}
           {parsedRows.length > 0 && (
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <>
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-blue-50/60 border border-blue-200/80 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={skipDuplicates}
+                  onChange={(e) => setSkipDuplicates(e.target.checked)}
+                />
+                <span>
+                  <strong className="text-slate-900">Skip rows already present in {config.title}</strong>{" "}
+                  <span className="text-slate-500">
+                    (safe re-upload: imports only missing rows without creating duplicates)
+                  </span>
+                </span>
+              </label>
+
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
               <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-slate-800">
                   <CheckCircle2 className="size-3.5 text-emerald-600" />
@@ -282,6 +309,7 @@ export const DtrBulkUploadModal: React.FC<DtrBulkUploadModalProps> = ({
                 </table>
               </div>
             </div>
+            </>
           )}
         </div>
 
