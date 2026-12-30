@@ -13,8 +13,6 @@ import {
   XCircle,
   Eye,
   X,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Building2,
   Layers,
@@ -26,6 +24,7 @@ import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { useAuth } from "../../../context/useAuth";
 import { getApiErrorMessage } from "../../utils/errorUtils";
+import { CbiPaginationFooter } from "../../components/cbi/CbiPaginationFooter";
 
 export interface CbiActivityLogItem {
   _id: string;
@@ -1039,71 +1038,18 @@ const CbiActivityLogs: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 sm:p-4 bg-slate-50/75 border-t border-slate-200 text-xs text-slate-500 font-medium">
-          {/* Left item: Showing X to Y of Z total entries */}
-          <div className="w-full sm:w-auto text-center sm:text-left text-slate-600">
-            {totalCount === 0 ? (
-              <span>
-                Showing <strong className="text-slate-800">0</strong> of{" "}
-                <strong className="text-slate-800">0</strong> total entries
-              </span>
-            ) : (
-              <span>
-                Showing{" "}
-                <strong className="text-slate-800">{(page - 1) * limit + 1}</strong> to{" "}
-                <strong className="text-slate-800">{Math.min(page * limit, totalCount)}</strong> of{" "}
-                <strong className="text-slate-800">{totalCount}</strong> total entries
-              </span>
-            )}
-          </div>
-
-          {/* Right item: Rows per page selector + Page navigation buttons */}
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60">
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-slate-400 text-xs">Rows:</span>
-              <select
-                value={limit}
-                onChange={(e) => {
-                  setLimit(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 cursor-pointer shadow-xs"
-              >
-                <option value={25}>25 / page</option>
-                <option value={50}>50 / page</option>
-                <option value={100}>100 / page</option>
-              </select>
-            </div>
-
-            <div className="h-4 w-px bg-slate-200 hidden sm:block shrink-0" />
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-slate-700 shadow-xs"
-                title="Previous page"
-              >
-                <ChevronLeft className="size-3.5" />
-              </button>
-
-              <span className="px-1.5 text-xs font-bold text-slate-700 whitespace-nowrap">
-                Page {page} of {totalPages}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-slate-700 shadow-xs"
-                title="Next page"
-              >
-                <ChevronRight className="size-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <CbiPaginationFooter
+          page={page}
+          totalPages={totalPages}
+          pageSize={limit}
+          totalItems={totalCount}
+          pageSizeOptions={[25, 50, 100]}
+          onPageChange={setPage}
+          onPageSizeChange={(nextSize: number) => {
+            setLimit(nextSize);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* Detailed Inspection & Diff Modal (Fully Mobile Responsive) */}
