@@ -1146,7 +1146,17 @@ const CbiClients: React.FC = () => {
           const v = cleanStr(rawVal);
           if (!v && rawVal !== 0) continue;
 
-          if (k.includes("clientname") || k === "name" || k.includes("customername")) mapped.clientName = v;
+          if (
+            k.includes("clientname") ||
+            k === "name" ||
+            k.includes("customername") ||
+            k.includes("investorname") ||
+            k.includes("applicantname") ||
+            k.includes("firstapplicant") ||
+            k.includes("partyname") ||
+            k.includes("fullname") ||
+            k.includes("holdername")
+          ) mapped.clientName = v;
           else if (k.includes("clientcode") || k === "ccode" || k === "code" || k === "ucc") mapped.clientCode = v.toUpperCase();
           else if (k === "sn" || k.includes("serialno") || k.includes("serialnumber") || k === "sno") mapped.sn = cleanNum(rawVal);
           else if (k.includes("onboard") || k === "onboardingdate" || k === "regdate") mapped.onboardingDate = parseExcelDate(rawVal);
@@ -1301,32 +1311,48 @@ const CbiClients: React.FC = () => {
     }
   };
 
-  // Submit parsed bulk clients to API
+  // Submit parsed bulk clients to API in chunked batches (unlimited rows)
   const handleConfirmBulkUpload = async () => {
     if (parsedBulkClients.length === 0) {
       toast.error("No parsed clients to upload");
       return;
     }
 
+    const BATCH_SIZE = 2000;
+    let totalImported = 0;
+    let totalSkipped = 0;
+
     try {
       setIsUploadingBulk(true);
-      const res = await api.post(
-        "/cbi/clients/bulk",
-        { clients: parsedBulkClients },
-        { timeout: 120000 }
-      );
-
-      if (res.data?.success) {
-        toast.success(res.data.message || `Successfully imported ${res.data.count} client(s)!`);
-        setIsBulkUploadModalOpen(false);
-        setBulkUploadFile(null);
-        setParsedBulkClients([]);
-        setBulkParseWarnings([]);
-        setCurrentPage(1);
-        await fetchClients();
+      for (let i = 0; i < parsedBulkClients.length; i += BATCH_SIZE) {
+        const batch = parsedBulkClients.slice(i, i + BATCH_SIZE);
+        const res = await api.post(
+          "/cbi/clients/bulk",
+          { clients: batch },
+          { timeout: 120000 }
+        );
+        if (res.data?.success) {
+          totalImported += Number(res.data.count || 0);
+          totalSkipped += Number(res.data.skippedCount || 0);
+        }
       }
+
+      toast.success(
+        totalSkipped > 0
+          ? `Imported ${totalImported} client(s); ${totalSkipped} duplicate/skipped row(s).`
+          : `Successfully imported ${totalImported} client(s)!`
+      );
+      setIsBulkUploadModalOpen(false);
+      setBulkUploadFile(null);
+      setParsedBulkClients([]);
+      setBulkParseWarnings([]);
+      setCurrentPage(1);
+      await fetchClients();
     } catch (err: unknown) {
       console.error("Bulk upload error:", err);
+      if (totalImported > 0) {
+        await fetchClients();
+      }
       toast.error(getApiErrorMessage(err, "Failed to bulk upload clients"));
     } finally {
       setIsUploadingBulk(false);
