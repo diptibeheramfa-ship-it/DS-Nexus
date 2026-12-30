@@ -16,14 +16,13 @@ import {
   Loader2,
   MapPin,
   Briefcase,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import api from "../../api/axios";
 import toast from "react-hot-toast";
 import { useCbiPermissions } from "../../hooks/useCbiPermissions";
 import { getApiErrorMessage } from "../../utils/errorUtils";
+import { CbiPaginationFooter } from "../../components/cbi/CbiPaginationFooter";
 
 export interface ClientOnboardData {
   _id: string;
@@ -842,57 +841,18 @@ const CbiClientOnboard: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        <div className="p-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-          <div>
-            Showing{" "}
-            <span className="font-bold text-slate-900">
-              {filteredRecords.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-            </span>{" "}
-            to{" "}
-            <span className="font-bold text-slate-900">
-              {Math.min(currentPage * pageSize, filteredRecords.length)}
-            </span>{" "}
-            of <span className="font-bold text-slate-900">{filteredRecords.length}</span> entries
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 whitespace-nowrap">Rows per page:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold focus:outline-none"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <span className="px-2 font-bold text-slate-800">
-                {currentPage} / {totalPages}
-              </span>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <CbiPaginationFooter
+          page={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={filteredRecords.length}
+          pageSizeOptions={[10, 25, 50]}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(nextSize: number) => {
+            setPageSize(nextSize);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       {/* ======================================================== */}
