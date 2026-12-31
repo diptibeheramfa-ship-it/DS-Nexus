@@ -190,6 +190,7 @@ const CbiClients: React.FC = () => {
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDossierModalOpen, setIsDossierModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleteAllModalOpen, setIsDeleteAllModalOpen] = useState(false);
   const [isAddRmModalOpen, setIsAddRmModalOpen] = useState(false);
   const [isBulkUploadModalOpen, setIsBulkUploadModalOpen] = useState(false);
   const [bulkUploadFile, setBulkUploadFile] = useState<File | null>(null);
@@ -786,6 +787,28 @@ const CbiClients: React.FC = () => {
       }
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, "Failed to delete client"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Handle Delete All across Client Master, Onboarding & Portfolio Review
+  const handleDeleteAllConfirm = async () => {
+    try {
+      setIsSubmitting(true);
+      const res = await api.delete("/cbi/clients/all");
+      if (res.data?.success) {
+        toast.success(
+          res.data.message ||
+            "All entries permanently deleted from Client Master, Client Onboarding, and Portfolio Review"
+        );
+        setIsDeleteAllModalOpen(false);
+        setClients([]);
+        setCurrentPage(1);
+        await fetchClients();
+      }
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, "Failed to delete all clients"));
     } finally {
       setIsSubmitting(false);
     }
@@ -1433,7 +1456,11 @@ const CbiClients: React.FC = () => {
         </div>
 
         {/* Remaining icon utilities row below on mobile; full toolbar on desktop */}
-        <div className="grid grid-cols-3 gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center md:justify-end md:gap-2.5">
+        <div
+          className={`grid ${
+            canDelete && clients.length > 0 ? "grid-cols-4" : "grid-cols-3"
+          } gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center md:justify-end md:gap-2.5`}
+        >
           <button
             onClick={() => setIsAddRmModalOpen(true)}
             className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all cursor-pointer border border-slate-200 whitespace-nowrap"
@@ -1482,6 +1509,20 @@ const CbiClients: React.FC = () => {
           >
             <RefreshCw className={`size-4 ${loading ? "animate-spin text-indigo-600" : ""}`} />
           </button>
+
+          {canDelete && clients.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsDeleteAllModalOpen(true)}
+              disabled={isSubmitting}
+              className="max-md:col-span-1 max-md:justify-center max-md:min-h-[40px] max-md:px-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold border border-rose-200 transition-all cursor-pointer shadow-xs whitespace-nowrap disabled:opacity-50"
+              title="Delete all entries from Client Master, Client Onboarding & Portfolio Review"
+              aria-label="Delete All"
+            >
+              <Trash2 className="size-4 md:size-3.5 shrink-0" />
+              <span className="hidden md:inline">Delete All</span>
+            </button>
+          )}
 
           <button
             onClick={handleOpenAddModal}
@@ -3188,6 +3229,53 @@ const CbiClients: React.FC = () => {
               >
                 {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
                 <span>Permanently Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* DELETE ALL CLIENTS CONFIRMATION MODAL                    */}
+      {/* ======================================================== */}
+      {canDelete && isDeleteAllModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100">
+                <Trash2 className="size-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Delete All Clients</h3>
+                <p className="text-xs text-rose-500 font-semibold">This action is permanent and cannot be undone</p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Are you sure you want to permanently delete all{" "}
+              <strong className="text-slate-900">{clients.length}</strong> client record(s) from{" "}
+              <strong className="text-slate-900">Client Master</strong>? All linked records in{" "}
+              <strong className="text-slate-900">Client Onboarding</strong> and{" "}
+              <strong className="text-slate-900">Portfolio Review</strong> will also be permanently deleted, and serial numbers will reset from 1.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsDeleteAllModalOpen(false)}
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteAllConfirm}
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-600/30 cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
+                <span>Delete All</span>
               </button>
             </div>
           </div>
