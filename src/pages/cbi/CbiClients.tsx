@@ -1095,30 +1095,90 @@ const CbiClients: React.FC = () => {
   // BULK UPLOAD EXCEL TEMPLATE GENERATOR & PARSER
   // -------------------------------------------------------------
 
-  // Helper: Parse date from Excel cell (serial number, Date object, or date string)
+  // Helper: Format Date using local calendar fields (avoids UTC shift from .toISOString())
+  const formatLocalYmd = (d: Date): string => {
+    const safe = new Date(d.getTime() + 1000);
+    const yyyy = safe.getFullYear();
+    const mm = String(safe.getMonth() + 1).padStart(2, "0");
+    const dd = String(safe.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  // Helper: Parse date from Excel cell without UTC/DST off-by-one drift
   const parseExcelDate = (val: unknown): string => {
-    if (!val) return "";
+    if (!val && val !== 0) return "";
     if (val instanceof Date && !isNaN(val.getTime())) {
-      return val.toISOString().slice(0, 10);
+      return formatLocalYmd(val);
     }
-    if (typeof val === "number" && val > 1000) {
-      const d = new Date(Math.round((val - 25569) * 86400 * 1000));
-      if (!isNaN(d.getTime())) {
-        return d.toISOString().slice(0, 10);
+    if (typeof val === "number" && Number.isFinite(val) && val > 1000) {
+      // Guard against floating-point serials just shy of midnight (e.g. .9999)
+      const serial = val - Math.floor(val) > 0.999 ? Math.round(val) : val;
+      const parsed = XLSX.SSF.parse_date_code(serial);
+      if (parsed && parsed.y && parsed.m && parsed.d) {
+        const yyyy = String(parsed.y).padStart(4, "0");
+        const mm = String(parsed.m).padStart(2, "0");
+        const dd = String(parsed.d).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
       }
     }
+
     const s = String(val).trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-    const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+
+    const expandTwoDigitYear = (yrStr: string): string => {
+      if (yrStr.length !== 2) return yrStr.padStart(4, "0");
+      const yy = Number(yrStr);
+      const currentYy = Number(String(new Date().getFullYear()).slice(-2));
+      return String(yy > currentYy ? 1900 + yy : 2000 + yy);
+    };
+
+    const MONTH_MAP: Record<string, string> = {
+      jan: "01", january: "01",
+      feb: "02", february: "02",
+      mar: "03", march: "03",
+      apr: "04", april: "04",
+      may: "05",
+      jun: "06", june: "06",
+      jul: "07", july: "07",
+      aug: "08", august: "08",
+      sep: "09", sept: "09", september: "09",
+      oct: "10", october: "10",
+      nov: "11", november: "11",
+      dec: "12", december: "12",
+    };
+
+    const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
     if (dmy) {
-      const day = dmy[1].padStart(2, "0");
-      const month = dmy[2].padStart(2, "0");
-      const year = dmy[3];
-      return `${year}-${month}-${day}`;
+      const dd = dmy[1].padStart(2, "0");
+      const mm = dmy[2].padStart(2, "0");
+      const yyyy = expandTwoDigitYear(dmy[3]);
+      return `${yyyy}-${mm}-${dd}`;
     }
+
+    const dMonY = s.match(/^(\d{1,2})[-\s/,]+([A-Za-z]{3,9})[-\s/,]+(\d{2,4})$/);
+    if (dMonY) {
+      const mm = MONTH_MAP[dMonY[2].toLowerCase()];
+      if (mm) {
+        const dd = dMonY[1].padStart(2, "0");
+        const yyyy = expandTwoDigitYear(dMonY[3]);
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+
+    const monDY = s.match(/^([A-Za-z]{3,9})[-\s]+(\d{1,2}),?\s+(\d{2,4})$/);
+    if (monDY) {
+      const mm = MONTH_MAP[monDY[1].toLowerCase()];
+      if (mm) {
+        const dd = monDY[2].padStart(2, "0");
+        const yyyy = expandTwoDigitYear(monDY[3]);
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+
     const parsed = Date.parse(s);
     if (!isNaN(parsed)) {
-      return new Date(parsed).toISOString().slice(0, 10);
+      return formatLocalYmd(new Date(parsed));
     }
     return s;
   };
@@ -1139,7 +1199,7 @@ const CbiClients: React.FC = () => {
     setBulkParseWarnings([]);
     try {
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
+      const workbook = XLSX.read(buffer, { type: "array" });
       const sheetName = workbook.SheetNames[0];
       const sheet = workbook.Sheets[sheetName];
       const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
