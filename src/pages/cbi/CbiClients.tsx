@@ -30,6 +30,10 @@ import { useCbiPermissions } from "../../hooks/useCbiPermissions";
 import { trackCbiEvent } from "../../utils/cbiActivityTracker";
 import { getApiErrorMessage } from "../../utils/errorUtils";
 import { CbiPaginationFooter } from "../../components/cbi/CbiPaginationFooter";
+import {
+  HoldToConfirmButton,
+  MagneticButton,
+} from "../../components/ui/MotionPrimitives";
 
 export interface ClientData {
   _id: string;
@@ -1203,52 +1207,74 @@ const CbiClients: React.FC = () => {
           else if (k.includes("tier")) mapped.tier = v;
           else if (k.includes("status")) mapped.status = v;
           else if (k.includes("remark") || k.includes("note") || k.includes("comment")) mapped.remarks = v;
-          // Banks 1..5
-          else if (k.includes("bank1details") || k.includes("bank1name")) rawBankDetails[1] = v;
-          else if (k.includes("bank1accountno") || k.includes("bank1accno") || k.includes("bank1acno") || k.includes("bank1account")) rawBankAccNo[1] = v;
-          else if (k.includes("bank1accounttype") || k.includes("bank1actype") || k.includes("bank1type")) rawBankAccType[1] = v;
-          else if (k.includes("bank2details") || k.includes("bank2name")) rawBankDetails[2] = v;
-          else if (k.includes("bank2accountno") || k.includes("bank2accno") || k.includes("bank2acno") || k.includes("bank2account")) rawBankAccNo[2] = v;
-          else if (k.includes("bank2accounttype") || k.includes("bank2actype") || k.includes("bank2type")) rawBankAccType[2] = v;
-          else if (k.includes("bank3details") || k.includes("bank3name")) rawBankDetails[3] = v;
-          else if (k.includes("bank3accountno") || k.includes("bank3accno") || k.includes("bank3acno") || k.includes("bank3account")) rawBankAccNo[3] = v;
-          else if (k.includes("bank3accounttype") || k.includes("bank3actype") || k.includes("bank3type")) rawBankAccType[3] = v;
-          else if (k.includes("bank4details") || k.includes("bank4name")) rawBankDetails[4] = v;
-          else if (k.includes("bank4accountno") || k.includes("bank4accno") || k.includes("bank4acno") || k.includes("bank4account")) rawBankAccNo[4] = v;
-          else if (k.includes("bank4accounttype") || k.includes("bank4actype") || k.includes("bank4type")) rawBankAccType[4] = v;
-          else if (k.includes("bank5details") || k.includes("bank5name")) rawBankDetails[5] = v;
-          else if (k.includes("bank5accountno") || k.includes("bank5accno") || k.includes("bank5acno") || k.includes("bank5account")) rawBankAccNo[5] = v;
-          else if (k.includes("bank5accounttype") || k.includes("bank5actype") || k.includes("bank5type")) rawBankAccType[5] = v;
-          // Unnumbered bank (fallback to Bank 1)
-          else if (k.includes("bankdetails") || k === "bank" || k.includes("bankname") || k.includes("bankbranch")) {
-            if (!rawBankDetails[1]) rawBankDetails[1] = v;
-          } else if (k.includes("accountno") || k.includes("bankaccountno") || k.includes("acno") || k.includes("acnumber")) {
-            if (!rawBankAccNo[1]) rawBankAccNo[1] = v;
-          } else if (k.includes("accounttype") || k.includes("actype")) {
-            if (!rawBankAccType[1]) rawBankAccType[1] = v;
-          }
-          // Nominees 1..3
-          else if (k.includes("nominee1name")) rawNomName[1] = v;
-          else if (k.includes("nominee1relation") || k.includes("nomrelation1")) rawNomRel[1] = v;
-          else if (k.includes("nominee1idtype") || k.includes("nominee1type")) rawNomIdType[1] = v;
-          else if (k.includes("nominee1idnumber") || k.includes("nominee1idno") || k.includes("nominee1id")) rawNomIdNum[1] = v;
-          else if (k.includes("nominee2name")) rawNomName[2] = v;
-          else if (k.includes("nominee2relation") || k.includes("nomrelation2")) rawNomRel[2] = v;
-          else if (k.includes("nominee2idtype") || k.includes("nominee2type")) rawNomIdType[2] = v;
-          else if (k.includes("nominee2idnumber") || k.includes("nominee2idno") || k.includes("nominee2id")) rawNomIdNum[2] = v;
-          else if (k.includes("nominee3name")) rawNomName[3] = v;
-          else if (k.includes("nominee3relation") || k.includes("nomrelation3")) rawNomRel[3] = v;
-          else if (k.includes("nominee3idtype") || k.includes("nominee3type")) rawNomIdType[3] = v;
-          else if (k.includes("nominee3idnumber") || k.includes("nominee3idno") || k.includes("nominee3id")) rawNomIdNum[3] = v;
-          // Unnumbered nominee (fallback to Nominee 1)
-          else if ((k.includes("nomineename") || k === "nominee") && !k.includes("2") && !k.includes("3")) {
-            if (!rawNomName[1]) rawNomName[1] = v;
-          } else if ((k.includes("nomineerelation") || k.includes("nomrelation") || k === "relationship") && !k.includes("2") && !k.includes("3")) {
-            if (!rawNomRel[1]) rawNomRel[1] = v;
-          } else if ((k.includes("nomineeidtype") || k === "idtype") && !k.includes("2") && !k.includes("3")) {
-            if (!rawNomIdType[1]) rawNomIdType[1] = v;
-          } else if ((k.includes("nomineeidnumber") || k.includes("nomineeidno") || k === "idnumber") && !k.includes("2") && !k.includes("3")) {
-            if (!rawNomIdNum[1]) rawNomIdNum[1] = v;
+          // Banks 1..5 (check Account Type before Account No so "bank1accounttype" never collides with "bank1account")
+          else {
+            let matchedBankField = false;
+            for (let b = 1; b <= 5; b++) {
+              if (k.includes(`bank${b}details`) || k.includes(`bank${b}name`)) {
+                rawBankDetails[b] = v;
+                matchedBankField = true;
+                break;
+              }
+              if (
+                k.includes(`bank${b}accounttype`) ||
+                k.includes(`bank${b}actype`) ||
+                k.includes(`bank${b}type`)
+              ) {
+                rawBankAccType[b] = v;
+                matchedBankField = true;
+                break;
+              }
+              if (
+                k.includes(`bank${b}accountno`) ||
+                k.includes(`bank${b}accountnumber`) ||
+                k.includes(`bank${b}accno`) ||
+                k.includes(`bank${b}acno`) ||
+                (k.includes(`bank${b}account`) && !k.includes("type"))
+              ) {
+                rawBankAccNo[b] = v;
+                matchedBankField = true;
+                break;
+              }
+            }
+            if (matchedBankField) continue;
+
+            // Unnumbered bank (fallback to Bank 1; check Account Type before Account No)
+            if (k.includes("bankdetails") || k === "bank" || k.includes("bankname") || k.includes("bankbranch")) {
+              if (!rawBankDetails[1]) rawBankDetails[1] = v;
+            } else if (k.includes("accounttype") || k.includes("actype")) {
+              if (!rawBankAccType[1]) rawBankAccType[1] = v;
+            } else if (
+              k.includes("accountno") ||
+              k.includes("bankaccountno") ||
+              k.includes("acno") ||
+              k.includes("acnumber")
+            ) {
+              if (!rawBankAccNo[1]) rawBankAccNo[1] = v;
+            }
+            // Nominees 1..3
+            else if (k.includes("nominee1name")) rawNomName[1] = v;
+            else if (k.includes("nominee1relation") || k.includes("nomrelation1")) rawNomRel[1] = v;
+            else if (k.includes("nominee1idtype") || k.includes("nominee1type")) rawNomIdType[1] = v;
+            else if (k.includes("nominee1idnumber") || k.includes("nominee1idno") || k.includes("nominee1id")) rawNomIdNum[1] = v;
+            else if (k.includes("nominee2name")) rawNomName[2] = v;
+            else if (k.includes("nominee2relation") || k.includes("nomrelation2")) rawNomRel[2] = v;
+            else if (k.includes("nominee2idtype") || k.includes("nominee2type")) rawNomIdType[2] = v;
+            else if (k.includes("nominee2idnumber") || k.includes("nominee2idno") || k.includes("nominee2id")) rawNomIdNum[2] = v;
+            else if (k.includes("nominee3name")) rawNomName[3] = v;
+            else if (k.includes("nominee3relation") || k.includes("nomrelation3")) rawNomRel[3] = v;
+            else if (k.includes("nominee3idtype") || k.includes("nominee3type")) rawNomIdType[3] = v;
+            else if (k.includes("nominee3idnumber") || k.includes("nominee3idno") || k.includes("nominee3id")) rawNomIdNum[3] = v;
+            // Unnumbered nominee (fallback to Nominee 1)
+            else if ((k.includes("nomineename") || k === "nominee") && !k.includes("2") && !k.includes("3")) {
+              if (!rawNomName[1]) rawNomName[1] = v;
+            } else if ((k.includes("nomineerelation") || k.includes("nomrelation") || k === "relationship") && !k.includes("2") && !k.includes("3")) {
+              if (!rawNomRel[1]) rawNomRel[1] = v;
+            } else if ((k.includes("nomineeidtype") || k === "idtype") && !k.includes("2") && !k.includes("3")) {
+              if (!rawNomIdType[1]) rawNomIdType[1] = v;
+            } else if ((k.includes("nomineeidnumber") || k.includes("nomineeidno") || k === "idnumber") && !k.includes("2") && !k.includes("3")) {
+              if (!rawNomIdNum[1]) rawNomIdNum[1] = v;
+            }
           }
         }
 
@@ -1524,13 +1550,14 @@ const CbiClients: React.FC = () => {
             </button>
           )}
 
-          <button
+          <MagneticButton
+            type="button"
             onClick={handleOpenAddModal}
             className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
           >
             <Plus className="size-4 shrink-0" />
             <span>Add Client</span>
-          </button>
+          </MagneticButton>
         </div>
       </div>
 
@@ -1586,8 +1613,8 @@ const CbiClients: React.FC = () => {
       {/* Search & Filters - Stacked on mobile, 1 Line on Desktop */}
       <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center gap-2.5">
         {/* 1. Search Bar */}
-        <div className="relative flex-1 min-w-0 md:min-w-[200px]">
-          <Search className="size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative flex-1 min-w-0 md:max-w-xs md:focus-within:max-w-md group search-expand">
+          <Search className="size-4 text-slate-400 group-focus-within:text-indigo-600 group-focus-within:scale-110 transition-all absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
@@ -1596,7 +1623,7 @@ const CbiClients: React.FC = () => {
               setCurrentPage(1);
             }}
             placeholder="Search by Name, C.Code, PAN, Aadhar, Mobile, Bank A/C..."
-            className="w-full !pl-10 pr-4 py-2 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 transition-all outline-hidden"
+            className="search-expand w-full !pl-10 pr-4 py-2 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 outline-hidden"
           />
         </div>
 
@@ -3221,15 +3248,16 @@ const CbiClients: React.FC = () => {
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleDeleteConfirm}
+              <HoldToConfirmButton
+                onConfirm={() => void handleDeleteConfirm()}
                 disabled={isSubmitting}
+                loading={isSubmitting}
+                idleLabel="Hold to Delete"
+                holdingLabel="Keep holding..."
+                loadingLabel="Deleting..."
+                icon={<Trash2 className="size-3.5 shrink-0" />}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-600/30 cursor-pointer disabled:opacity-60"
-              >
-                {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
-                <span>Permanently Delete</span>
-              </button>
+              />
             </div>
           </div>
         </div>
@@ -3268,15 +3296,16 @@ const CbiClients: React.FC = () => {
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={handleDeleteAllConfirm}
+              <HoldToConfirmButton
+                onConfirm={() => void handleDeleteAllConfirm()}
                 disabled={isSubmitting}
+                loading={isSubmitting}
+                idleLabel="Hold to Delete All"
+                holdingLabel="Keep holding..."
+                loadingLabel="Deleting all..."
+                icon={<Trash2 className="size-3.5 shrink-0" />}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-600/30 cursor-pointer disabled:opacity-60"
-              >
-                {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
-                <span>Delete All</span>
-              </button>
+              />
             </div>
           </div>
         </div>
