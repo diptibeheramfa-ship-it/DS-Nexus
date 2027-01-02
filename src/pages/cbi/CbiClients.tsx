@@ -57,6 +57,8 @@ export interface ClientData {
   pan?: string;
   aadhar?: string;
   kycStatus?: string;
+  taxStatusCategory?: string;
+  taxStatus?: string;
   bankDetails?: string;
   accountType?: string;
   bankAccountNo?: string;
@@ -122,6 +124,51 @@ const KYC_STATUS_OPTIONS = ["Validated", "Not Available", "Frozen"] as const;
 
 // Account Type options: Savings, Current, NRE, NRO
 const ACCOUNT_TYPE_OPTIONS = ["Savings", "Current", "NRE", "NRO"] as const;
+
+type TaxStatusCategory = "" | "Individual Investor" | "Non Individual Investor";
+
+const INDIVIDUAL_TAX_STATUS_OPTIONS = [
+  "Resident Individual",
+  "Minor (through Parent/Legal Guardian)",
+  "NRI – Repatriable (NRE)",
+  "NRI – Non-Repatriable (NRO)",
+  "PIO (Person of Indian Origin) / OCI (Overseas Citizen of India)",
+  "Sole Proprietorship",
+  "Foreign National",
+] as const;
+
+const NON_INDIVIDUAL_TAX_STATUS_OPTIONS = [
+  "HUF (Hindu Undivided Family)",
+  "Partnership Firm",
+  "LLP (Limited Liability Partnership)",
+  "Private Limited Company",
+  "Public Limited Company",
+  "AOP (Association of Persons) / BOI (Body of Individuals)",
+  "Trust",
+  "Society / Club",
+  "Bank / Financial Institution",
+  "Central / State Government Department or Agency",
+  "Artificial Juridical Person (AJP)",
+  "Liquidator",
+  "FPI (Foreign Portfolio Investor) / QFI (Qualified Foreign Investor)",
+] as const;
+
+const TAX_STATUS_OPTIONS_BY_CATEGORY: Record<
+  Exclude<TaxStatusCategory, "">,
+  readonly string[]
+> = {
+  "Individual Investor": INDIVIDUAL_TAX_STATUS_OPTIONS,
+  "Non Individual Investor": NON_INDIVIDUAL_TAX_STATUS_OPTIONS,
+};
+
+const inferTaxStatusCategory = (rawCategory?: string, rawStatus?: string): TaxStatusCategory => {
+  const cat = (rawCategory || "").trim();
+  if (cat === "Individual Investor" || cat === "Non Individual Investor") return cat;
+  const st = (rawStatus || "").trim();
+  if ((INDIVIDUAL_TAX_STATUS_OPTIONS as readonly string[]).includes(st)) return "Individual Investor";
+  if ((NON_INDIVIDUAL_TAX_STATUS_OPTIONS as readonly string[]).includes(st)) return "Non Individual Investor";
+  return "";
+};
 
 const getKycBadge = (status?: string) => {
   const s = (status || "").trim().toUpperCase();
@@ -231,6 +278,8 @@ const CbiClients: React.FC = () => {
     pan: "",
     aadhar: "",
     kycStatus: "Validated",
+    taxStatusCategory: "" as TaxStatusCategory,
+    taxStatus: "",
     bankDetails: "",
     accountType: "Savings",
     bankAccountNo: "",
@@ -352,6 +401,8 @@ const CbiClients: React.FC = () => {
       pan: "",
       aadhar: "",
       kycStatus: "Validated",
+      taxStatusCategory: "" as TaxStatusCategory,
+      taxStatus: "",
       bankDetails: "",
       accountType: "Savings",
       bankAccountNo: "",
@@ -411,47 +462,47 @@ const CbiClients: React.FC = () => {
       rawAcc === "CURRENT"
         ? "Current"
         : rawAcc === "NRE"
-        ? "NRE"
-        : rawAcc === "NRO"
-        ? "NRO"
-        : "Savings";
+          ? "NRE"
+          : rawAcc === "NRO"
+            ? "NRO"
+            : "Savings";
 
     const initialBanks =
       Array.isArray(client.banks) && client.banks.length > 0
         ? client.banks.map((b) => {
-            const rawAccType = (b.accountType || "").trim().toUpperCase();
-            let norm = "Savings";
-            if (rawAccType === "CURRENT") norm = "Current";
-            else if (rawAccType === "NRE") norm = "NRE";
-            else if (rawAccType === "NRO") norm = "NRO";
-            return {
-              bankDetails: b.bankDetails || "",
-              accountType: norm,
-              bankAccountNo: b.bankAccountNo || "",
-            };
-          })
+          const rawAccType = (b.accountType || "").trim().toUpperCase();
+          let norm = "Savings";
+          if (rawAccType === "CURRENT") norm = "Current";
+          else if (rawAccType === "NRE") norm = "NRE";
+          else if (rawAccType === "NRO") norm = "NRO";
+          return {
+            bankDetails: b.bankDetails || "",
+            accountType: norm,
+            bankAccountNo: b.bankAccountNo || "",
+          };
+        })
         : [
-            {
-              bankDetails: client.bankDetails || "",
-              accountType: normalizedAcc,
-              bankAccountNo: client.bankAccountNo || "",
-            },
-          ];
+          {
+            bankDetails: client.bankDetails || "",
+            accountType: normalizedAcc,
+            bankAccountNo: client.bankAccountNo || "",
+          },
+        ];
 
     const initialNominees =
       Array.isArray(client.nominees) && client.nominees.length > 0
         ? client.nominees.map((n) => {
-            const rawIdType = (n.idType || "Aadhar").trim().toUpperCase();
-            const idType: "Aadhar" | "PAN" = rawIdType === "PAN" ? "PAN" : "Aadhar";
-            return {
-              name: n.name || "",
-              relation: n.relation || "WIFE",
-              idType,
-              idNumber: n.idNumber || "",
-            };
-          })
+          const rawIdType = (n.idType || "Aadhar").trim().toUpperCase();
+          const idType: "Aadhar" | "PAN" = rawIdType === "PAN" ? "PAN" : "Aadhar";
+          return {
+            name: n.name || "",
+            relation: n.relation || "WIFE",
+            idType,
+            idNumber: n.idNumber || "",
+          };
+        })
         : client.nomineeName
-        ? [
+          ? [
             {
               name: client.nomineeName,
               relation: client.nomineeRelation || "WIFE",
@@ -459,7 +510,7 @@ const CbiClients: React.FC = () => {
               idNumber: client.nomineeIdNumber || "",
             },
           ]
-        : [
+          : [
             {
               name: "",
               relation: "WIFE",
@@ -490,6 +541,8 @@ const CbiClients: React.FC = () => {
       pan: client.pan || "",
       aadhar: client.aadhar || "",
       kycStatus: getKycBadge(client.kycStatus).label,
+      taxStatusCategory: inferTaxStatusCategory(client.taxStatusCategory, client.taxStatus),
+      taxStatus: client.taxStatus || "",
       bankDetails: initialBanks[0]?.bankDetails || client.bankDetails || "",
       accountType: initialBanks[0]?.accountType || normalizedAcc,
       bankAccountNo: initialBanks[0]?.bankAccountNo || client.bankAccountNo || "",
@@ -702,6 +755,8 @@ const CbiClients: React.FC = () => {
         pan: formData.pan.trim().toUpperCase(),
         aadhar: formData.aadhar.trim(),
         kycStatus: formData.kycStatus.trim(),
+        taxStatusCategory: formData.taxStatusCategory,
+        taxStatus: formData.taxStatus.trim(),
         bankDetails: formData.bankDetails.trim(),
         accountType: formData.accountType.trim(),
         bankAccountNo: formData.bankAccountNo.trim(),
@@ -735,11 +790,17 @@ const CbiClients: React.FC = () => {
         payload.sn = Number(formData.sn);
       }
 
-      // Optional Client Code (auto-generated if empty or resolves concurrent collision)
-      if (formData.clientCode.trim()) {
-        payload.clientCode = formData.clientCode.trim().toUpperCase();
+      // Client Code (auto-assigned by default, editable by user; concurrent bump only if untouched auto-assigned value)
+      const trimmedCode = formData.clientCode.trim().toUpperCase();
+      if (selectedClient && !trimmedCode) {
+        toast.error("C.Code cannot be empty when updating a client");
+        setActiveTab("personal");
+        return;
       }
-      if (!selectedClient) {
+      if (trimmedCode) {
+        payload.clientCode = trimmedCode;
+      }
+      if (!selectedClient && trimmedCode === nextClientCode) {
         payload.autoAssignedCode = true;
       }
 
@@ -805,7 +866,7 @@ const CbiClients: React.FC = () => {
       if (res.data?.success) {
         toast.success(
           res.data.message ||
-            "All entries permanently deleted from Client Master, Client Onboarding, and Portfolio Review"
+          "All entries permanently deleted from Client Master, Client Onboarding, and Portfolio Review"
         );
         setIsDeleteAllModalOpen(false);
         setClients([]);
@@ -841,6 +902,8 @@ const CbiClients: React.FC = () => {
     { wch: 14 }, // PAN
     { wch: 16 }, // Aadhaar
     { wch: 14 }, // KYC Status
+    { wch: 24 }, // Tax Status Category
+    { wch: 36 }, // Tax Status
     { wch: 24 }, // Father Name
     { wch: 24 }, // Mother Name
     { wch: 16 }, // Mobile
@@ -911,6 +974,8 @@ const CbiClients: React.FC = () => {
       PAN: c.pan || "",
       Aadhaar: c.aadhar || "",
       "KYC Status": getKycBadge(c.kycStatus).label,
+      "Tax Status Category": c.taxStatusCategory || "",
+      "Tax Status": c.taxStatus || "",
       "Father Name": c.fatherName || "",
       "Mother Name": c.motherName || "",
       Mobile: c.mobile || c.phone || "",
@@ -969,6 +1034,8 @@ const CbiClients: React.FC = () => {
     { "Field / Column": "PAN", Requirement: "Optional", "Accepted Format / Values": "10-character PAN (e.g. BNLPM2029L)", Notes: "Income tax PAN number." },
     { "Field / Column": "Aadhaar", Requirement: "Optional", "Accepted Format / Values": "12-digit Aadhaar number", Notes: "Client Aadhaar identity number." },
     { "Field / Column": "KYC Status", Requirement: "Optional", "Accepted Format / Values": "Validated / Not Available / Frozen", Notes: "Compliance status. Defaults to Validated." },
+    { "Field / Column": "Tax Status Category", Requirement: "Optional", "Accepted Format / Values": "Individual Investor / Non Individual Investor", Notes: "Investor tax classification category." },
+    { "Field / Column": "Tax Status", Requirement: "Optional", "Accepted Format / Values": "Resident Individual, Minor, HUF, LLP, Trust, etc.", Notes: "Specific investor tax status under selected category." },
     { "Field / Column": "Father Name", Requirement: "Optional", "Accepted Format / Values": "Full Name", Notes: "Father's name." },
     { "Field / Column": "Mother Name", Requirement: "Optional", "Accepted Format / Values": "Full Name", Notes: "Mother's name." },
     { "Field / Column": "Mobile", Requirement: "Optional", "Accepted Format / Values": "10-digit number (e.g. 9776147497)", Notes: "Primary contact phone." },
@@ -1057,8 +1124,8 @@ const CbiClients: React.FC = () => {
       filteredClients.length > 0
         ? filteredClients
         : clients.length > 0
-        ? clients
-        : [];
+          ? clients
+          : [];
     const rows = sourceClients.map((c, idx) => formatClientToExcelRow(c, idx));
 
     const worksheet =
@@ -1257,6 +1324,8 @@ const CbiClients: React.FC = () => {
           else if (k === "age") mapped.age = cleanNum(rawVal) || undefined;
           else if (k.includes("pan") || k.includes("panno") || k.includes("pannumber")) mapped.pan = v.toUpperCase();
           else if (k.includes("aadhar") || k.includes("aadhaar") || k.includes("aadharno")) mapped.aadhar = v;
+          else if (k.includes("taxstatuscategory")) mapped.taxStatusCategory = v;
+          else if (k.includes("taxstatus")) mapped.taxStatus = v;
           else if (k.includes("kyc")) mapped.kycStatus = v;
           else if (k.includes("father")) mapped.fatherName = v;
           else if (k.includes("mother")) mapped.motherName = v;
@@ -1544,9 +1613,8 @@ const CbiClients: React.FC = () => {
 
         {/* Remaining icon utilities row below on mobile; full toolbar on desktop */}
         <div
-          className={`grid ${
-            canDelete && clients.length > 0 ? "grid-cols-4" : "grid-cols-3"
-          } gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center md:justify-end md:gap-2.5`}
+          className={`grid ${canDelete && clients.length > 0 ? "grid-cols-4" : "grid-cols-3"
+            } gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center md:justify-end md:gap-2.5`}
         >
           <button
             onClick={() => setIsAddRmModalOpen(true)}
@@ -1917,8 +1985,7 @@ const CbiClients: React.FC = () => {
                                   title={client.nominees
                                     .map(
                                       (n) =>
-                                        `${n.name} (${n.relation}${
-                                          n.idNumber ? ` - ${n.idType || "ID"}: ${n.idNumber}` : ""
+                                        `${n.name} (${n.relation}${n.idNumber ? ` - ${n.idType || "ID"}: ${n.idNumber}` : ""
                                         })`
                                     )
                                     .join("; ")}
@@ -2169,8 +2236,8 @@ const CbiClients: React.FC = () => {
                   </h2>
                   <p className="text-xs text-slate-500">
                     {selectedClient
-                      ? `Updating records for C.Code: ${selectedClient.clientCode}`
-                      : "C.Code and Serial Number are automatically assigned by the system"}
+                      ? `Updating records for C.Code: ${formData.clientCode || selectedClient.clientCode}`
+                      : "Serial Number is auto-generated; C.Code is pre-filled and editable"}
                   </p>
                 </div>
               </div>
@@ -2250,20 +2317,19 @@ const CbiClients: React.FC = () => {
                         />
                       </div>
 
-                      {/* C.Code (System-Assigned / Non-editable) */}
+                      {/* C.Code (Pre-filled Auto-assigned & Editable) */}
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
                           C.Code
-                          <span className="text-indigo-600 font-semibold ml-1">
-                            (Auto-assigned)
-                          </span>
                         </label>
                         <input
                           type="text"
-                          readOnly
                           value={formData.clientCode}
-                          placeholder="Assigned by system"
-                          className="w-full px-3 py-2 bg-slate-100/90 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase text-slate-600 outline-hidden cursor-not-allowed select-none shadow-inner"
+                          onChange={(e) =>
+                            setFormData({ ...formData, clientCode: e.target.value.toUpperCase() })
+                          }
+                          placeholder="Auto if blank (e.g. OR01520)"
+                          className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase text-slate-800 outline-hidden focus:bg-white focus:border-indigo-500 transition-colors"
                         />
                       </div>
 
@@ -2424,6 +2490,81 @@ const CbiClients: React.FC = () => {
                             </option>
                           ))}
                         </select>
+                      </div>
+                    </div>
+
+                    {/* Tax Status (Two-Step Dependent Selector: Individual Investor / Non Individual Investor) */}
+                    <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-slate-700">
+                          Tax Status
+                        </span>
+                        {formData.taxStatusCategory && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            {formData.taxStatusCategory}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                            Investor Category
+                          </label>
+                          <select
+                            value={formData.taxStatusCategory}
+                            onChange={(e) => {
+                              const nextCat = e.target.value as TaxStatusCategory;
+                              const nextOptions = nextCat
+                                ? TAX_STATUS_OPTIONS_BY_CATEGORY[nextCat]
+                                : [];
+                              const keepExisting =
+                                nextCat && nextOptions.includes(formData.taxStatus);
+                              setFormData({
+                                ...formData,
+                                taxStatusCategory: nextCat,
+                                taxStatus: keepExisting ? formData.taxStatus : "",
+                              });
+                            }}
+                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-hidden focus:border-indigo-500 cursor-pointer"
+                          >
+                            <option value="">Select Investor Type</option>
+                            <option value="Individual Investor">Individual Investor</option>
+                            <option value="Non Individual Investor">Non Individual Investor</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                            Corresponding Tax Status
+                          </label>
+                          <select
+                            value={formData.taxStatus}
+                            disabled={!formData.taxStatusCategory}
+                            onChange={(e) =>
+                              setFormData({ ...formData, taxStatus: e.target.value })
+                            }
+                            className={`w-full px-3 py-2 border rounded-xl text-xs font-medium outline-hidden transition-colors ${
+                              formData.taxStatusCategory
+                                ? "bg-white border-slate-200 text-slate-800 focus:border-indigo-500 cursor-pointer"
+                                : "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
+                            }`}
+                          >
+                            <option value="">
+                              {formData.taxStatusCategory
+                                ? `Select ${formData.taxStatusCategory} Status`
+                                : "Select Investor Category first"}
+                            </option>
+                            {formData.taxStatusCategory &&
+                              TAX_STATUS_OPTIONS_BY_CATEGORY[formData.taxStatusCategory].map(
+                                (opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                )
+                              )}
+                          </select>
+                        </div>
                       </div>
                     </div>
 
@@ -3097,6 +3238,16 @@ const CbiClients: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-1 border-b border-slate-200/50">
+                    <span className="text-slate-500 font-medium text-[11px]">Tax Status</span>
+                    <span className="font-semibold text-slate-900 text-right truncate ml-2" title={selectedClient.taxStatus || ""}>
+                      {selectedClient.taxStatus
+                        ? selectedClient.taxStatusCategory
+                          ? `${selectedClient.taxStatusCategory} — ${selectedClient.taxStatus}`
+                          : selectedClient.taxStatus
+                        : selectedClient.taxStatusCategory || "—"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-1 border-b border-slate-200/50">
                     <span className="text-slate-500 font-medium text-[11px]">Mobile Phone</span>
                     <span className="font-mono font-semibold text-slate-900 text-right truncate ml-2">{selectedClient.mobile || selectedClient.phone || "—"}</span>
                   </div>
@@ -3422,11 +3573,10 @@ const CbiClients: React.FC = () => {
                       handleFileSelection(e.dataTransfer.files[0]);
                     }
                   }}
-                  className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all flex flex-col items-center justify-center cursor-pointer ${
-                    isDragOver
+                  className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all flex flex-col items-center justify-center cursor-pointer ${isDragOver
                       ? "border-indigo-500 bg-indigo-50/50"
                       : "border-slate-300 hover:border-indigo-400 bg-slate-50/50 hover:bg-white"
-                  }`}
+                    }`}
                   onClick={() => {
                     const input = document.getElementById("bulk-excel-input");
                     if (input) input.click();
